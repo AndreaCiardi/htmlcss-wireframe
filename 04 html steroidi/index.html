@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevFest Milano 2026 · 12 dicembre · Officine Lumière</title>
+    <meta name="description"
+        content="DevFest Milano 2026, sabato 12 dicembre alle Officine Lumière: quattro sale, ventidue speaker, workshop hands-on e una CTF. Tema dell'edizione: Build what matters.">
+    <meta property="og:title" content="DevFest Milano 2026 · 12 dicembre · Officine Lumière">
+    <meta property="og:description"
+        content="Una giornata dedicata al mondo della tecnologia: talk, workshop, CTF e networking a Milano.">
+    <meta property="og:image" content="../img/keynote.jpg">
+    <meta property="og:type" content="website">
+
+    <!-- Tema salvato applicato prima del render, per evitare il flash -->
+    <script>
+        try {
+            var savedTheme = localStorage.getItem('df26-theme');
+            var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.dataset.theme = savedTheme || (prefersDark ? 'dark' : 'light');
+        } catch (e) {
+            document.documentElement.dataset.theme = 'light';
+        }
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500;600&family=Wix+Madefor+Display:wght@500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Librerie di animazione (CDN, nessuna build). Il sito funziona anche senza. -->
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+    <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js" defer></script>
+    <script src="data.js" defer></script>
+    <script src="script.js" defer></script>
+</head>
+
+<body>
+    <a class="skip-link" href="#contenuto">Vai al contenuto</a>
+
+    <!-- ===== Menu verticale fisso ===== -->
+    <nav class="site-rail" id="site-rail" aria-label="Navigazione principale">
+        <a class="rail-logo" href="#top" aria-label="DevFest Milano 2026, torna all'inizio">
+            <span>DF</span><span class="rail-logo-accent">/26</span>
+        </a>
+
+        <button type="button" class="rail-burger" id="rail-burger" aria-expanded="false" aria-controls="rail-links">
+            <span class="sr-only">Apri il menu</span>
+            <span class="burger-line"></span>
+            <span class="burger-line"></span>
+        </button>
+
+        <ul class="rail-links" id="rail-links">
+            <li><a href="#evento" data-nav><span class="rail-num">01</span><span class="rail-label">L'evento</span></a></li>
+            <li><a href="#programma" data-nav><span class="rail-num">02</span><span class="rail-label">Programma</span></a></li>
+            <li><a href="#speaker" data-nav><span class="rail-num">03</span><span class="rail-label">Speaker</span></a></li>
+            <li><a href="#biglietti" data-nav><span class="rail-num">04</span><span class="rail-label">Biglietti</span></a></li>
+            <li><a href="#location" data-nav><span class="rail-num">05</span><span class="rail-label">Location</span></a></li>
+            <li><a href="#info" data-nav><span class="rail-num">06</span><span class="rail-label">Info utili</span></a></li>
+            <li><a href="#planner" data-nav><span class="rail-num">07</span><span class="rail-label">Planner</span></a></li>
+            <li><a href="#galleria" data-nav><span class="rail-num">08</span><span class="rail-label">Galleria</span></a></li>
+            <li><a href="#sponsor" data-nav><span class="rail-num">09</span><span class="rail-label">Sponsor</span></a></li>
+            <li><a href="#faq" data-nav><span class="rail-num">10</span><span class="rail-label">FAQ</span></a></li>
+        </ul>
+
+        <div class="rail-actions">
+            <button type="button" class="rail-icon-btn" id="theme-toggle" aria-label="Attiva il tema scuro">
+                <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                    <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor"
+                        stroke-width="1.8" stroke-linejoin="round" />
+                </svg>
+                <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8" />
+                    <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+                        stroke="currentColor" stroke-width="1.8" stroke-linecap="square" />
+                </svg>
+            </button>
+            <button type="button" class="rail-cta" data-open-form>
+                <span class="rail-cta-text">Iscriviti</span>
+            </button>
+        </div>
+
+        <div class="rail-progress" aria-hidden="true"><span id="rail-progress-bar"></span></div>
+    </nav>
+
+    <div class="page" id="top">
+        <main id="contenuto">
+
+            <!-- ===== 00 · Hero ===== -->
+            <header class="hero" id="hero">
+                <div class="hero-meta mono">
+                    <span><span class="live-dot" aria-hidden="true"></span> 3ª edizione</span>
+                    <span>Sab 12.12.2026</span>
+                    <span>08:30 – 19:30</span>
+                    <span>Officine Lumière · Milano</span>
+                </div>
+
+                <div class="hero-grid">
+                    <div class="hero-copy">
+                        <h1 class="hero-title">
+                            <span class="line"><span>DevFest</span></span>
+                            <span class="line"><span>Milano</span></span>
+                            <span class="line"><span>2026<span class="hero-title-accent">.</span></span></span>
+                        </h1>
+                        <p class="hero-claim">Una giornata dedicata al mondo della tecnologia</p>
+                        <p class="hero-lead">Una giornata per scoprire nuove tecnologie, partecipare a workshop pratici e
+                            incontrare centinaia di sviluppatori, designer e professionisti del digitale. Quattro sale,
+                            ventidue speaker e un unico obiettivo: costruire cose che contano.</p>
+
+                        <div class="hero-actions">
+                            <button type="button" class="btn-primary" data-open-form>Iscriviti ora <span aria-hidden="true">&rarr;</span></button>
+                            <a class="btn-secondary" href="#programma" data-nav-link>Esplora il programma</a>
+                        </div>
+                    </div>
+
+                    <div class="hero-side">
+                        <div class="hero-media">
+                            <img src="../img/keynote.jpg" alt="Il palco principale durante il keynote di apertura"
+                                width="1200" height="800">
+                            <img src="../img/laboratorio.jpg" alt="Partecipanti al lavoro sui portatili durante un laboratorio"
+                                width="1200" height="800">
+                            <img src="../img/networking.jpg" alt="Persone che chiacchierano durante il networking"
+                                width="1200" height="800">
+                            <span class="hero-media-tag mono">Theme · Build what matters</span>
+                        </div>
+
+                        <div class="countdown" id="countdown" aria-live="polite">
+                            <p class="countdown-label mono" id="countdown-label">Mancano al keynote di apertura</p>
+                            <div class="countdown-grid" id="countdown-grid">
+                                <div class="countdown-box"><span class="countdown-num" data-unit="days">00</span><span class="countdown-unit mono">giorni</span></div>
+                                <div class="countdown-box"><span class="countdown-num" data-unit="hours">00</span><span class="countdown-unit mono">ore</span></div>
+                                <div class="countdown-box"><span class="countdown-num" data-unit="minutes">00</span><span class="countdown-unit mono">min</span></div>
+                                <div class="countdown-box"><span class="countdown-num" data-unit="seconds">00</span><span class="countdown-unit mono">sec</span></div>
+                            </div>
+                            <p class="countdown-message" id="countdown-message" hidden></p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- ===== Numeri chiave ===== -->
+            <section class="stats" id="numeri" aria-labelledby="numeri-title">
+                <h2 class="sr-only" id="numeri-title">Numeri chiave</h2>
+                <ul class="stats-list" id="stats-list"></ul>
+            </section>
+
+            <div class="marquee" aria-hidden="true">
+                <div class="marquee-track">
+                    <span>Web Development</span><span>Intelligenza artificiale</span><span>Cybersecurity</span><span>Accessibilità</span><span>Carriera nel tech</span><span>#DevFestMI26</span>
+                    <span>Web Development</span><span>Intelligenza artificiale</span><span>Cybersecurity</span><span>Accessibilità</span><span>Carriera nel tech</span><span>#DevFestMI26</span>
+                </div>
+            </div>
+
+            <!-- ===== 01 · L'evento (scroll orizzontale) ===== -->
+            <section class="h-section" id="evento" aria-labelledby="evento-title">
+                <div class="h-inner">
+                    <div class="h-head">
+                        <div class="section-head">
+                            <span class="eyebrow mono">01 — L'evento</span>
+                            <h2 id="evento-title">Tre anni, una community</h2>
+                        </div>
+                        <p class="h-hint mono" aria-hidden="true">Scorri <span>&rarr;</span></p>
+                    </div>
+
+                    <div class="h-viewport">
+                        <div class="h-track">
+                            <article class="h-panel panel-text">
+                                <span class="panel-index mono">01 / Chi siamo</span>
+                                <p class="panel-big">Nato nel 2024 da un gruppo di meetup milanesi, il DevFest è diventato
+                                    in tre anni uno degli appuntamenti tech più attesi del Nord Italia.</p>
+                                <p>L'edizione 2026 si svolge alle Officine Lumière, nel distretto di Via Tortona, e mette
+                                    insieme talk, workshop hands-on, una gara di cybersecurity e tanto networking.</p>
+                            </article>
+
+                            <article class="h-panel panel-theme">
+                                <span class="panel-index mono">02 / Tema dell'edizione</span>
+                                <p class="panel-theme-title">Build<br>what<br><span>matters</span></p>
+                                <p>Il tema di quest'anno invita speaker e partecipanti a chiedersi non solo
+                                    <em>come</em> costruire software, ma <em>perché</em>.</p>
+                            </article>
+
+                            <div class="timeline" id="timeline"></div>
+
+                            <article class="h-panel panel-rooms">
+                                <span class="panel-index mono">04 / Le sale</span>
+                                <h3>Quattro sale su due piani</h3>
+                                <ul class="rooms-list" id="rooms-list"></ul>
+                            </article>
+                        </div>
+                    </div>
+
+                    <div class="h-progress" aria-hidden="true"><span></span></div>
+                </div>
+            </section>
+
+            <!-- ===== 02 · Programma (scroll orizzontale) ===== -->
+            <section class="h-section h-section--schedule" id="programma" aria-labelledby="programma-title">
+                <div class="h-inner">
+                    <div class="h-head">
+                        <div class="section-head">
+                            <span class="eyebrow mono">02 — Programma</span>
+                            <h2 id="programma-title">18 sessioni, 4 sale, una giornata</h2>
+                        </div>
+
+                        <div class="schedule-filters" role="group" aria-label="Filtri del programma">
+                            <div class="room-filters" id="room-filters"></div>
+                            <label class="level-filter">
+                                <span class="sr-only">Filtra per livello</span>
+                                <select id="level-filter">
+                                    <option value="all">Tutti i livelli</option>
+                                </select>
+                            </label>
+                            <p class="filter-count mono" id="filter-count" aria-live="polite"></p>
+                        </div>
+                    </div>
+
+                    <div class="h-viewport">
+                        <div class="h-track schedule" id="schedule-track"></div>
+                    </div>
+
+                    <div class="h-progress" aria-hidden="true"><span></span></div>
+                </div>
+            </section>
+
+            <!-- ===== 03 · Speaker (scroll orizzontale) ===== -->
+            <section class="h-section h-section--dark" id="speaker" aria-labelledby="speaker-title">
+                <div class="h-inner">
+                    <div class="h-head">
+                        <div class="section-head">
+                            <span class="eyebrow mono">03 — Speaker</span>
+                            <h2 id="speaker-title">Chi sale sul palco</h2>
+                        </div>
+                        <p class="h-hint mono" aria-hidden="true">Scorri <span>&rarr;</span></p>
+                    </div>
+
+                    <div class="h-viewport">
+                        <div class="h-track" id="speaker-track"></div>
+                    </div>
+
+                    <div class="h-progress" aria-hidden="true"><span></span></div>
+                </div>
+            </section>
+
+            <!-- ===== 04 · Biglietti ===== -->
+            <section class="v-section" id="biglietti" aria-labelledby="biglietti-title">
+                <div class="section-head" data-reveal>
+                    <span class="eyebrow mono">04 — Biglietti</span>
+                    <h2 id="biglietti-title">Scegli il tuo biglietto</h2>
+                    <p class="lead">I workshop sono inclusi in ogni biglietto ma vanno prenotati: i posti sono limitati.</p>
+                </div>
+
+                <div class="seats-counter" data-reveal>
+                    <span class="live-dot" aria-hidden="true"></span>
+                    <span class="mono">Posti rimasti:</span>
+                    <strong id="seats-left">87</strong>
+                </div>
+
+                <div class="ticket-list" id="ticket-list"></div>
+
+                <div class="ticket-extra" id="ticket-extra" data-reveal></div>
+
+                <ul class="ticket-policy mono" data-reveal>
+                    <li>Cambio nominativo gratuito fino al 10 dicembre.</li>
+                    <li>Rimborso del 100% fino al 5 dicembre, poi solo cambio nominativo.</li>
+                </ul>
+            </section>
+
+            <!-- ===== 05 · Location ===== -->
+            <section class="v-section v-section--alt" id="location" aria-labelledby="location-title">
+                <div class="section-head" data-reveal>
+                    <span class="eyebrow mono">05 — Location</span>
+                    <h2 id="location-title">Officine Lumière</h2>
+                    <p class="lead">Ex fabbrica di lampadari degli anni '30, riconvertita in spazio eventi nel distretto del
+                        design. Quattro sale su due piani, un foyer centrale e una corte interna coperta.</p>
+                </div>
+
+                <div class="location-grid">
+                    <div class="location-map" data-reveal>
+                        <iframe title="Mappa di Via Tortona, Milano"
+                            src="https://www.openstreetmap.org/export/embed.html?bbox=9.1600%2C45.4500%2C9.1720%2C45.4565&amp;layer=mapnik&amp;marker=45.4531%2C9.1662"
+                            loading="lazy" width="600" height="400"></iframe>
+                        <div class="location-address">
+                            <p class="mono">Indirizzo</p>
+                            <p class="location-street">Via Tortona 27<br>20144 Milano</p>
+                            <a class="btn-secondary"
+                                href="https://www.openstreetmap.org/search?query=Via%20Tortona%2027%20Milano"
+                                target="_blank" rel="noopener">Apri in Maps <span aria-hidden="true">&nearr;</span></a>
+                        </div>
+                    </div>
+
+                    <div class="location-info">
+                        <div class="info-block" data-reveal>
+                            <h3>Come arrivare</h3>
+                            <table class="data-table">
+                                <tbody>
+                                    <tr><th scope="row">Metro</th><td>M2 Porta Genova, 8 minuti a piedi</td></tr>
+                                    <tr><th scope="row">Tram</th><td>Linea 14, fermata Porta Genova</td></tr>
+                                    <tr><th scope="row">Treno</th><td>Stazione di Porta Genova, poi a piedi. Da Milano Centrale: M2 diretta, circa 20 minuti</td></tr>
+                                    <tr><th scope="row">Auto</th><td>Parcheggio convenzionato "Tortona Park" a 300 m, 10€ per l'intera giornata mostrando il biglietto</td></tr>
+                                    <tr><th scope="row">Bici</th><td>Rastrelliere nella corte interna, stazione BikeMi a 200 m</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="info-block" data-reveal>
+                            <h3>Orari della giornata</h3>
+                            <ol class="day-timeline">
+                                <li><span class="mono">08:30</span> Apertura porte, accredito e colazione</li>
+                                <li><span class="mono">09:00</span> Inizio keynote</li>
+                                <li><span class="mono">12:45</span> Pausa pranzo fino alle 14:00</li>
+                                <li><span class="mono">18:00</span> Aperitivo di networking</li>
+                                <li><span class="mono">19:30</span> Chiusura</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-block" data-reveal>
+                    <h3>Servizi in sede</h3>
+                    <ul class="services-grid">
+                        <li>Wi-Fi dedicato <span class="mono">DevFest-Guest</span>, password sul badge</li>
+                        <li>Prese in tutte le sale e power station nel foyer</li>
+                        <li>Guardaroba gratuito</li>
+                        <li>Punti acqua: porta la borraccia</li>
+                        <li>Accesso senza barriere, ascensore per il primo piano</li>
+                        <li>Quiet room al primo piano</li>
+                        <li>Bagni anche gender neutral</li>
+                        <li>Streaming del Main Stage nella corte interna</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- ===== 06 · Informazioni utili ===== -->
+            <section class="v-section" id="info" aria-labelledby="info-title">
+                <div class="section-head" data-reveal>
+                    <span class="eyebrow mono">06 — Informazioni utili</span>
+                    <h2 id="info-title">Prima di partire</h2>
+                </div>
+
+                <div class="info-columns">
+                    <div class="info-card" data-reveal>
+                        <span class="info-card-num mono">A</span>
+                        <h3>Cosa portare</h3>
+                        <ul>
+                            <li>Computer portatile (indispensabile per i workshop)</li>
+                            <li>Caricabatterie e un adattatore o una ciabatta</li>
+                            <li>Documento d'identità</li>
+                            <li>Biglietto sul telefono o stampato</li>
+                            <li>Borraccia</li>
+                            <li>Tesserino studente, se hai il biglietto Studenti</li>
+                        </ul>
+                    </div>
+                    <div class="info-card" data-reveal>
+                        <span class="info-card-num mono">B</span>
+                        <h3>Argomenti della conferenza</h3>
+                        <ul>
+                            <li>Web Development</li>
+                            <li>Intelligenza artificiale</li>
+                            <li>Cybersecurity</li>
+                            <li>Accessibilità</li>
+                            <li>Carriera nel tech</li>
+                        </ul>
+                    </div>
+                    <div class="info-card" data-reveal>
+                        <span class="info-card-num mono">C</span>
+                        <h3>Risorse per prepararsi</h3>
+                        <ul class="link-list">
+                            <li><a href="https://developer.mozilla.org/" target="_blank" rel="noopener">MDN Web Docs <span aria-hidden="true">&nearr;</span></a></li>
+                            <li><a href="https://github.com/" target="_blank" rel="noopener">GitHub <span aria-hidden="true">&nearr;</span></a></li>
+                            <li><a href="https://owasp.org/www-project-top-ten/" target="_blank" rel="noopener">OWASP Top 10 <span aria-hidden="true">&nearr;</span></a></li>
+                            <li><a href="https://web.dev/" target="_blank" rel="noopener">web.dev <span aria-hidden="true">&nearr;</span></a></li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== 07 · Planner ===== -->
+            <section class="v-section v-section--alt" id="planner" aria-labelledby="planner-title">
+                <div class="section-head" data-reveal>
+                    <span class="eyebrow mono">07 — Area personale</span>
+                    <h2 id="planner-title">Pianifica la tua giornata</h2>
+                    <p class="lead">Uno strumento tuo: spunta cosa hai già fatto e calcola quanto spenderai. I dati restano
+                        solo nel tuo browser.</p>
+                </div>
+
+                <div class="planner">
+                    <div class="planner-card" data-reveal>
+                        <div class="planner-card-head">
+                            <h3>Checklist</h3>
+                            <p class="mono" id="checklist-count">0 di 5 completati</p>
+                        </div>
+                        <div class="progress" role="progressbar" aria-labelledby="checklist-count" aria-valuemin="0"
+                            aria-valuemax="5" aria-valuenow="0" id="checklist-progress">
+                            <span id="checklist-bar"></span>
+                        </div>
+                        <ul class="checklist" id="checklist"></ul>
+                    </div>
+
+                    <div class="planner-card" data-reveal>
+                        <div class="planner-card-head">
+                            <h3>Budget</h3>
+                            <p class="mono">Calcolo automatico</p>
+                        </div>
+                        <form class="budget" id="budget-form" novalidate>
+                            <div class="field-group">
+                                <label for="budget-ticket">Biglietto</label>
+                                <select id="budget-ticket"></select>
+                            </div>
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="budget-lunch">
+                                <span>Lunch box <strong class="mono">+15€</strong></span>
+                            </label>
+                            <div class="field-row">
+                                <div class="field-group">
+                                    <label for="budget-transport">Trasporto (€)</label>
+                                    <input type="number" id="budget-transport" min="0" step="1" value="20" inputmode="numeric">
+                                </div>
+                                <div class="field-group">
+                                    <label for="budget-other">Altro (€)</label>
+                                    <input type="number" id="budget-other" min="0" step="1" value="0" inputmode="numeric">
+                                </div>
+                            </div>
+                            <div class="budget-total">
+                                <span class="mono">Totale previsto</span>
+                                <output id="budget-total" for="budget-ticket budget-lunch budget-transport budget-other">55€</output>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== 08 · Galleria (scroll orizzontale) ===== -->
+            <section class="h-section h-section--gallery" id="galleria" aria-labelledby="galleria-title">
+                <div class="h-inner">
+                    <div class="h-head">
+                        <div class="section-head">
+                            <span class="eyebrow mono">08 — Galleria</span>
+                            <h2 id="galleria-title">Immagini dell'evento</h2>
+                        </div>
+                        <p class="h-hint mono" aria-hidden="true">Scorri <span>&rarr;</span></p>
+                    </div>
+
+                    <div class="h-viewport">
+                        <div class="h-track gallery">
+                            <figure class="gallery-item gallery-item--wide">
+                                <div class="gallery-frame"><img src="../img/sala-conferenze.jpg"
+                                        alt="La sala conferenze piena di pubblico, il cuore dell'evento" width="1200"
+                                        height="800" loading="lazy"></div>
+                                <figcaption class="mono"><span>01</span> Main Stage — il cuore dell'evento</figcaption>
+                            </figure>
+                            <figure class="gallery-item">
+                                <div class="gallery-frame"><img src="../img/workshop.jpg"
+                                        alt="Un workshop guidato da esperti del settore" width="1200" height="800"
+                                        loading="lazy"></div>
+                                <figcaption class="mono"><span>02</span> Sala B — workshop hands-on</figcaption>
+                            </figure>
+                            <figure class="gallery-item gallery-item--tall">
+                                <div class="gallery-frame"><img src="../img/keynote.jpg"
+                                        alt="Speaker sul palco durante un keynote" width="1200" height="800"
+                                        loading="lazy"></div>
+                                <figcaption class="mono"><span>03</span> Keynote di apertura</figcaption>
+                            </figure>
+                            <figure class="gallery-item">
+                                <div class="gallery-frame"><img src="../img/laboratorio.jpg"
+                                        alt="Partecipanti concentrati durante un laboratorio pratico" width="1200"
+                                        height="800" loading="lazy"></div>
+                                <figcaption class="mono"><span>04</span> Laboratori pratici</figcaption>
+                            </figure>
+                            <figure class="gallery-item gallery-item--wide">
+                                <div class="gallery-frame"><img src="../img/networking.jpg"
+                                        alt="Networking tra partecipanti nella corte interna" width="1200" height="800"
+                                        loading="lazy"></div>
+                                <figcaption class="mono"><span>05</span> Networking in corte</figcaption>
+                            </figure>
+                        </div>
+                    </div>
+
+                    <div class="h-progress" aria-hidden="true"><span></span></div>
+                </div>
+            </section>
+
+            <!-- ===== 09 · Sponsor ===== -->
+            <section class="v-section" id="sponsor" aria-labelledby="sponsor-title">
+                <div class="section-head" data-reveal>
+                    <span class="eyebrow mono">09 — Sponsor e partner</span>
+                    <h2 id="sponsor-title">Chi rende possibile il DevFest</h2>
+                </div>
+
+                <div class="sponsor-wall" id="sponsor-wall"></div>
+
+                <div class="sponsor-cta" data-reveal>
+                    <p>Vuoi diventare sponsor dell'edizione 2027?</p>
+                    <a class="btn-primary" href="mailto:sponsor@devfest-milano.example">Scrivici a sponsor@devfest-milano.example</a>
+                </div>
+            </section>
+
+            <!-- ===== 10 · FAQ ===== -->
+            <section class="v-section v-section--alt" id="faq" aria-labelledby="faq-title">
+                <div class="faq-layout">
+                    <div class="section-head" data-reveal>
+                        <span class="eyebrow mono">10 — FAQ</span>
+                        <h2 id="faq-title">Domande frequenti</h2>
+                        <p class="lead">Non trovi la risposta? Scrivi a
+                            <a href="mailto:info@devfest-milano.example">info@devfest-milano.example</a>.</p>
+                    </div>
+                    <div class="faq" id="faq-list"></div>
+                </div>
+            </section>
+        </main>
+
+        <!-- ===== Footer ===== -->
+        <footer class="site-footer">
+            <p class="footer-big" aria-hidden="true">Build what matters<span>.</span></p>
+
+            <div class="footer-grid">
+                <div>
+                    <h2 class="footer-title mono">Contatti</h2>
+                    <ul>
+                        <li>Informazioni: <a href="mailto:info@devfest-milano.example">info@devfest-milano.example</a></li>
+                        <li>Sponsor: <a href="mailto:sponsor@devfest-milano.example">sponsor@devfest-milano.example</a></li>
+                        <li>Call for speaker 2027: <a href="mailto:speaker@devfest-milano.example">speaker@devfest-milano.example</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h2 class="footer-title mono">Codice di condotta</h2>
+                    <p>Il DevFest è un evento inclusivo. Non sono tollerate molestie o discriminazioni di alcun tipo. Se
+                        assisti o subisci un comportamento inappropriato, rivolgiti allo staff con la maglietta viola o
+                        scrivi a <a href="mailto:conduct@devfest-milano.example">conduct@devfest-milano.example</a>: ti
+                        risponderemo entro pochi minuti durante l'evento.</p>
+                </div>
+                <div>
+                    <h2 class="footer-title mono">Foto e video</h2>
+                    <p>Durante l'evento verranno scattate foto e girati video. Chi non desidera essere ripreso può
+                        ritirare all'accredito un <strong>cordino rosso</strong>: i fotografi lo eviteranno.</p>
+                </div>
+                <div>
+                    <h2 class="footer-title mono">Social · @devfestmilano</h2>
+                    <ul class="footer-social">
+                        <li><a href="#">Instagram</a></li>
+                        <li><a href="#">LinkedIn</a></li>
+                        <li><a href="#">X</a></li>
+                    </ul>
+                    <p class="mono">#DevFestMI26</p>
+                </div>
+            </div>
+
+            <div class="footer-bottom mono">
+                <p>Pagina realizzata da Andrea Ciardi – 2026. Evento immaginario a scopo didattico. Illustrazioni generate
+                    con IA.</p>
+                <p>Milano Dev Community APS · Produzione Lumen Eventi (enti inventati)</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ===== Dettaglio sessione ===== -->
+    <dialog class="session-dialog" id="session-dialog" aria-labelledby="dialog-title">
+        <div class="dialog-body" id="dialog-body"></div>
+        <form method="dialog" class="dialog-close-form">
+            <button class="dialog-close" aria-label="Chiudi">&times;</button>
+        </form>
+    </dialog>
+
+    <!-- ===== Drawer iscrizione (simulazione) ===== -->
+    <div class="drawer-overlay" id="drawer-overlay" hidden></div>
+    <aside class="drawer-form" id="drawer-form" aria-labelledby="form-title" aria-hidden="true" data-lenis-prevent>
+        <div class="form-header">
+            <div class="form-header-top">
+                <div>
+                    <p class="form-subtitle mono">Simulazione iscrizione evento</p>
+                    <h2 id="form-title">Iscriviti al DevFest</h2>
+                </div>
+                <button type="button" class="drawer-close" id="drawer-close" aria-label="Chiudi il modulo di iscrizione">&times;</button>
+            </div>
+            <div class="step-indicator">
+                <span class="step-badge active" data-step="1">1. Dati</span>
+                <span class="step-badge" data-step="2">2. Sessioni</span>
+                <span class="step-badge" data-step="3">3. Riepilogo</span>
+            </div>
+        </div>
+
+        <form id="registration-form" novalidate>
+            <!-- Step 1 · Dati -->
+            <div id="step-1" class="form-step active">
+                <div class="field-group">
+                    <label for="nome">Nome e cognome *</label>
+                    <input type="text" id="nome" name="nome" placeholder="Es. Mario Rossi" autocomplete="name" required>
+                </div>
+
+                <div class="field-group">
+                    <label for="email">Email *</label>
+                    <input type="email" id="email" name="email" placeholder="mario.rossi@example.com" autocomplete="email" required>
+                </div>
+
+                <div class="field-group">
+                    <label for="ruolo">Ruolo / interesse</label>
+                    <select id="ruolo" name="ruolo">
+                        <option value="Sviluppatore Web">Sviluppatore Web</option>
+                        <option value="Studente">Studente</option>
+                        <option value="Designer / UI-UX">Designer / UI-UX</option>
+                        <option value="AI &amp; Data">AI &amp; Data</option>
+                        <option value="Security">Security</option>
+                        <option value="Altro">Altro</option>
+                    </select>
+                </div>
+
+                <fieldset class="field-group">
+                    <legend>Tipo di biglietto *</legend>
+                    <div class="radio-list" id="ticket-options"></div>
+                </fieldset>
+
+                <label class="checkbox-item">
+                    <input type="checkbox" id="lunch" name="lunch">
+                    <span>Aggiungi lunch box <strong class="mono">+15€</strong></span>
+                </label>
+
+                <div class="field-group" id="diet-group" hidden>
+                    <label for="diet">Esigenze alimentari</label>
+                    <select id="diet" name="diet">
+                        <option value="Nessuna">Nessuna</option>
+                        <option value="Vegetariana">Vegetariana</option>
+                        <option value="Vegana">Vegana</option>
+                        <option value="Senza glutine">Senza glutine</option>
+                    </select>
+                </div>
+
+                <div class="field-group" id="tshirt-group" hidden>
+                    <label for="tshirt">Taglia t-shirt (biglietto Supporter)</label>
+                    <select id="tshirt" name="tshirt">
+                        <option value="S">S</option>
+                        <option value="M" selected>M</option>
+                        <option value="L">L</option>
+                        <option value="XL">XL</option>
+                        <option value="XXL">XXL</option>
+                    </select>
+                </div>
+
+                <label class="checkbox-item checkbox-item--plain">
+                    <input type="checkbox" id="privacy" name="privacy" required>
+                    <span>Ho letto l'informativa privacy e acconsento al trattamento dei dati per questa simulazione *</span>
+                </label>
+
+                <p id="error-step-1" class="form-error" aria-live="polite"></p>
+
+                <button type="button" id="btn-next" class="btn-primary">Avanti <span aria-hidden="true">&rarr;</span></button>
+            </div>
+
+            <!-- Step 2 · Sessioni -->
+            <div id="step-2" class="form-step">
+                <p class="step-description">Seleziona le sessioni a cui vuoi partecipare:</p>
+                <div class="session-options" id="session-options"></div>
+
+                <p id="conflict-alert" class="alert-warning" aria-live="polite" hidden></p>
+                <p id="error-step-2" class="form-error" aria-live="polite"></p>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" data-go-step="1"><span aria-hidden="true">&larr;</span> Indietro</button>
+                    <button type="button" id="btn-next-2" class="btn-primary">Riepilogo <span aria-hidden="true">&rarr;</span></button>
+                </div>
+            </div>
+
+            <!-- Step 3 · Riepilogo -->
+            <div id="step-3" class="form-step">
+                <div class="summary" id="summary"></div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" data-go-step="1"><span aria-hidden="true">&larr;</span> Modifica</button>
+                    <button type="submit" id="btn-submit" class="btn-primary">Conferma iscrizione</button>
+                </div>
+            </div>
+        </form>
+
+        <div id="form-success" class="form-success" hidden>
+            <p class="mono form-success-kicker"><span class="live-dot" aria-hidden="true"></span> Iscrizione simulata completata</p>
+            <p class="ticket-code mono" id="ticket-code"></p>
+            <p id="success-summary"></p>
+            <ul id="success-events"></ul>
+            <button type="button" id="btn-reset" class="btn-secondary">Nuova simulazione</button>
+        </div>
+    </aside>
+
+    <button type="button" class="back-to-top" id="back-to-top" aria-label="Torna su" hidden>
+        <span aria-hidden="true">&uarr;</span>
+    </button>
+</body>
+
+</html>
