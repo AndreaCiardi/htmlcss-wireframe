@@ -541,7 +541,7 @@ button {
     margin-top: var(--s-4);
     font-size: 18px;
     line-height: 28px;
-    color: var(--on-surface-variant);
+    color: white;
 }
 
 /* ---------- 6. Hero ---------- */
@@ -728,8 +728,39 @@ button {
 
 /* ---------- 7. Numeri ---------- */
 .stats {
-    background: var(--ink);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    /* Fallback statico con i colori dello ShaderGradient (CDN o WebGL assenti) */
+    background:
+        radial-gradient(ellipse 80% 90% at 15% 30%, #0046a7 0%, transparent 70%),
+        radial-gradient(ellipse 70% 80% at 85% 70%, #00005f 0%, transparent 75%),
+        #000000;
     color: var(--on-ink);
+}
+
+/* Canvas dello ShaderGradient, montato in JS (index.html) */
+.stats-bg {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    opacity: 0;
+    transition: opacity 1s ease;
+    pointer-events: none;
+}
+
+.stats-bg.is-ready {
+    opacity: 1;
+}
+
+/* Velatura scura per il contrasto del testo grigio sul blu */
+.stats::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.1) 60%, rgba(0, 0, 0, 0.3) 100%);
+    pointer-events: none;
 }
 
 /* Intestazione su fondo scuro, allineata ai numeri */
@@ -763,7 +794,8 @@ button {
 
 .stat {
     padding: var(--s-12) var(--page-margin);
-    border-right: 1px solid var(--ink-outline);
+    /* Linea chiara semitrasparente: si legge sul gradiente blu */
+    border-right: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 .stat:last-child {
@@ -802,7 +834,10 @@ button {
 .marquee-track {
     display: flex;
     width: max-content;
-    animation: marquee 36s linear infinite;
+    /* Scorrimento lento e continuo verso sinistra: le due metà identiche della lista
+       rendono invisibile il punto in cui il loop ricomincia */
+    animation: marquee 60s linear infinite;
+    will-change: transform;
 }
 
 .marquee-track span {
@@ -4138,7 +4173,7 @@ button {
     }
 
     .stat:nth-child(-n + 3) {
-        border-bottom: 1px solid var(--ink-outline);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.16);
     }
 
     .sponsor-tier {
@@ -4325,11 +4360,11 @@ button {
 
     .stat {
         padding: var(--s-6) var(--page-margin);
-        border-bottom: 1px solid var(--ink-outline);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.16);
     }
 
     .stat:nth-child(3) {
-        border-right: 1px solid var(--ink-outline);
+        border-right: 1px solid rgba(255, 255, 255, 0.16);
     }
 
     .stat:nth-child(2n) {
@@ -4539,6 +4574,11 @@ button {
         transition-duration: var(--drawer-out), var(--drawer-out), 0s !important;
     }
 
+    /* Dissolvenza dello sfondo animato della sezione Numeri */
+    .stats-bg {
+        transition-duration: 1s !important;
+    }
+
     /* Anche l'icona delle FAQ resta animata, in sincronia con l'apertura */
     .faq-icon {
         transition-duration: 400ms, var(--t-state) !important;
@@ -4564,7 +4604,9 @@ button {
         opacity: 1;
     }
 
+    /* La marquee resta in movimento (richiesta esplicita): scorrimento lento e lineare */
     .marquee-track {
-        animation: none;
+        animation-duration: 60s !important;
+        animation-iteration-count: infinite !important;
     }
 }
