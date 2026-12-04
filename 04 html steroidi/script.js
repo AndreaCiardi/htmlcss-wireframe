@@ -208,16 +208,83 @@ document.addEventListener('DOMContentLoaded', () => {
         list.innerHTML = FAQ.map((item, index) => `
             <details data-reveal>
                 <summary><span><span class="faq-num mono">${pad(index + 1)}</span>${escapeHtml(item.q)}</span><span class="faq-icon" aria-hidden="true"></span></summary>
-                <p class="faq-answer">${escapeHtml(item.a)}</p>
+                <div class="faq-body"><p class="faq-answer">${escapeHtml(item.a)}</p></div>
             </details>`).join('');
 
-        // Aprirne una chiude le altre
-        $$('details', list).forEach((details) => {
-            details.addEventListener('toggle', () => {
-                if (!details.open) return;
-                $$('details', list).forEach((other) => {
-                    if (other !== details) other.open = false;
-                });
+        const items = $$('details', list);
+        const animations = new WeakMap();
+        // Animazione volutamente attiva anche con "riduci movimento" (come il drawer):
+        // è solo un'espansione verticale breve, senza parallasse
+        const EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
+        const DURATION = 400;
+
+        // Un solo refresh di ScrollTrigger/Lenis dopo che le animazioni sono finite
+        let refreshTimer = null;
+        const queueRefresh = () => {
+            clearTimeout(refreshTimer);
+            refreshTimer = setTimeout(refreshScroll, 50);
+        };
+
+        // Anima l'altezza di .faq-body dall'altezza attuale a quella di arrivo
+        const animateBody = (details, toHeight, toOpacity, easing, duration, onDone) => {
+            const body = $('.faq-body', details);
+            const running = animations.get(details);
+            const fromHeight = body.getBoundingClientRect().height;
+            const fromOpacity = getComputedStyle(body).opacity;
+            if (running) running.cancel();
+
+            const animation = body.animate([
+                { height: `${fromHeight}px`, opacity: fromOpacity },
+                { height: `${toHeight}px`, opacity: toOpacity },
+            ], { duration, easing });
+            animations.set(details, animation);
+            animation.onfinish = () => {
+                animations.delete(details);
+                if (onDone) onDone();
+                queueRefresh();
+            };
+        };
+
+        const closeItem = (details) => {
+            if (!details.open || details.classList.contains('is-closing')) return;
+            details.classList.add('is-closing');
+            animateBody(details, 0, 0, EASE, DURATION, () => {
+                details.open = false;
+                details.classList.remove('is-closing');
+            });
+        };
+
+        const openItem = (details) => {
+            // Aprirne una chiude le altre
+            items.forEach((other) => {
+                if (other !== details) closeItem(other);
+            });
+
+            const wasClosing = details.classList.contains('is-closing');
+            if (details.open && !wasClosing) return;
+
+            const body = $('.faq-body', details);
+            if (!wasClosing) {
+                // Parte da chiuso: altezza 0 finché l'animazione non prende il via
+                body.style.height = '0px';
+                body.style.opacity = '0';
+                details.open = true;
+            }
+            details.classList.remove('is-closing');
+            const target = body.scrollHeight;
+            animateBody(details, target, 1, EASE, DURATION);
+            body.style.height = '';
+            body.style.opacity = '';
+        };
+
+        items.forEach((details) => {
+            $('summary', details).addEventListener('click', (event) => {
+                event.preventDefault();
+                if (details.open && !details.classList.contains('is-closing')) {
+                    closeItem(details);
+                } else {
+                    openItem(details);
+                }
             });
         });
     }

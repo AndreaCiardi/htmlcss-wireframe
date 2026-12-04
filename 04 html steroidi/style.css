@@ -2301,7 +2301,7 @@ button {
     width: 32px;
     height: 32px;
     border: 1px solid var(--on-surface);
-    transition: transform var(--t-enter) var(--ease), background-color var(--t-state) var(--ease);
+    transition: transform 400ms cubic-bezier(0.4, 0, 0.2, 1), background-color var(--t-state) var(--ease);
 }
 
 .faq-icon::before,
@@ -2320,15 +2320,20 @@ button {
     transform: rotate(90deg);
 }
 
-.faq details[open] .faq-icon {
+.faq details[open]:not(.is-closing) .faq-icon {
     transform: rotate(45deg);
     background: var(--accent);
     border-color: var(--accent);
 }
 
-.faq details[open] .faq-icon::before,
-.faq details[open] .faq-icon::after {
+.faq details[open]:not(.is-closing) .faq-icon::before,
+.faq details[open]:not(.is-closing) .faq-icon::after {
     background: #0E0E0E;
+}
+
+/* Contenitore animato in JS (altezza + opacità) */
+.faq-body {
+    overflow: hidden;
 }
 
 .faq-answer {
@@ -4532,6 +4537,11 @@ button {
        è un movimento lineare e breve, senza parallasse o rimbalzi */
     .drawer-form {
         transition-duration: var(--drawer-out), var(--drawer-out), 0s !important;
+    }
+
+    /* Anche l'icona delle FAQ resta animata, in sincronia con l'apertura */
+    .faq-icon {
+        transition-duration: 400ms, var(--t-state) !important;
     }
 
     .drawer-form.is-open {
