@@ -503,77 +503,121 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /* ======================================================================
-       6. FORM DI ISCRIZIONE — simulazione in 3 step dentro un drawer
+       6. FORM DI ISCRIZIONE — simulazione in 4 passi dentro un drawer,
+          con badge finale (nome, cognome, ruolo e QR code)
        ====================================================================== */
     const drawer = $('#drawer-form');
     const overlay = $('#drawer-overlay');
     const form = $('#registration-form');
-    const steps = [$('#step-1'), $('#step-2'), $('#step-3')];
-    const stepBadges = $$('.step-badge');
+    const formBody = $('#form-body');
+    const steps = $$('.form-step', form);
+    const TOTAL_STEPS = steps.length;
+    const progressSegs = $$('.progress-seg', drawer);
+    const progressLabel = $('#progress-label');
+    const formTitle = $('#form-title');
 
     const nomeInput = $('#nome');
+    const cognomeInput = $('#cognome');
     const emailInput = $('#email');
-    const ruoloSelect = $('#ruolo');
     const lunchInput = $('#lunch');
     const dietGroup = $('#diet-group');
-    const dietSelect = $('#diet');
     const tshirtGroup = $('#tshirt-group');
-    const tshirtSelect = $('#tshirt');
     const privacyInput = $('#privacy');
 
-    const errorStep1 = $('#error-step-1');
-    const errorStep2 = $('#error-step-2');
+    const formMessage = $('#form-message');
     const conflictAlert = $('#conflict-alert');
+    const footerTotal = $('#footer-total');
+    const btnBack = $('#btn-back');
+    const btnNext = $('#btn-next');
+    const btnReset = $('#btn-reset');
+    const btnDone = $('#btn-done');
 
     const successBox = $('#form-success');
-    const successSummary = $('#success-summary');
-    const successEvents = $('#success-events');
-    const ticketCode = $('#ticket-code');
+    const MIDDAY = toMinutes('13:00');
 
     let currentStep = 1;
+    let isDone = false;
     let lastFocused = null;
 
+    const radioValue = (name) => {
+        const checked = $(`input[name="${name}"]:checked`, form);
+        return checked ? checked.value : '';
+    };
+
     function renderTicketOptions() {
-        $('#ticket-options').innerHTML = TICKETS.map((ticket) => `
-            <label class="radio-item${ticket.soldOut ? ' is-disabled' : ''}">
+        $('#ticket-options').innerHTML = TICKETS.map((ticket) => {
+            let status = '';
+            if (ticket.soldOut) status = '<span class="badge badge--soldout">Esaurito</span>';
+            else if (ticket.left) status = `<span class="badge badge--left">Ultimi ${ticket.left}</span>`;
+            else if (ticket.featured) status = '<span class="badge">Consigliato</span>';
+            const note = ticket.id === 'supporter' ? 'T-shirt e aperitivo con gli speaker'
+                : ticket.id === 'student' ? 'Con tesserino universitario o scolastico'
+                : ticket.id === 'early' ? 'Primi 100 posti, esauriti'
+                : 'Talk, coffee break e workshop';
+            return `
+            <label class="ticket-choice${ticket.soldOut ? ' is-disabled' : ''}">
                 <input type="radio" name="ticket" value="${ticket.id}" ${ticket.soldOut ? 'disabled' : ''}>
-                <span>${escapeHtml(ticket.name)}${ticket.soldOut ? ' · Esaurito' : ''}</span>
-                <strong>${formatEuro(ticket.price)}</strong>
-            </label>`).join('');
+                <span class="ticket-choice-top">
+                    <span class="ticket-choice-name">${escapeHtml(ticket.name)}</span>
+                    ${status}
+                </span>
+                <strong class="ticket-choice-price">${formatEuro(ticket.price)}</strong>
+                <span class="ticket-choice-note">${escapeHtml(note)}</span>
+            </label>`;
+        }).join('');
+    }
+
+    function sessionPanel(id, label, sessions, selected, active) {
+        const groups = new Map();
+        sessions.forEach((session) => {
+            if (!groups.has(session.start)) groups.set(session.start, []);
+            groups.get(session.start).push(session);
+        });
+        const rows = Array.from(groups.entries()).map(([start, list]) => `
+            <div class="slot">
+                <p class="slot-time mono">${start}</p>
+                <div class="slot-sessions">
+                    ${list.map((session) => {
+                        const room = roomById(session.room);
+                        const left = seatsAvailable(session);
+                        const soldOut = left !== null && left <= 0;
+                        const seats = left === null ? '' : soldOut ? ' · Sold out' : ` · ${left} posti`;
+                        return `
+                        <label class="session-chip${soldOut ? ' is-disabled' : ''}" title="${escapeHtml(session.title)}" style="--room: var(--room-${session.room})">
+                            <input type="checkbox" name="sessioni" value="${session.id}" ${soldOut ? 'disabled' : ''} ${selected.has(session.id) && !soldOut ? 'checked' : ''}>
+                            <span class="session-chip-title">${escapeHtml(session.title)}</span>
+                            <span class="session-chip-meta">${session.start}–${session.end} · ${escapeHtml(room.name)}${seats}</span>
+                        </label>`;
+                    }).join('')}
+                </div>
+            </div>`).join('');
+        return `<div class="session-panel" id="panel-${id}" role="tabpanel" aria-labelledby="tab-${id}" ${active ? '' : 'hidden'}>
+            <p class="sr-only">${label}</p>${rows}</div>`;
     }
 
     function renderSessionOptions() {
         const selected = new Set(getSelectedSessions().map((session) => session.id));
-        const groups = new Map();
-        [...SESSIONS]
-            .sort((a, b) => toMinutes(a.start) - toMinutes(b.start))
-            .forEach((session) => {
-                if (!groups.has(session.start)) groups.set(session.start, []);
-                groups.get(session.start).push(session);
-            });
+        const activeTab = $('.tab[aria-selected="true"]', form)?.dataset.tab || 'am';
+        const sorted = [...SESSIONS].sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
+        $('#session-options').innerHTML =
+            sessionPanel('am', 'Sessioni del mattino', sorted.filter((s) => toMinutes(s.start) < MIDDAY), selected, activeTab === 'am') +
+            sessionPanel('pm', 'Sessioni del pomeriggio', sorted.filter((s) => toMinutes(s.start) >= MIDDAY), selected, activeTab === 'pm');
+        updateSessionCount();
+    }
 
-        $('#session-options').innerHTML = Array.from(groups.entries()).map(([start, sessions]) => `
-            <div class="session-group">
-                <p class="session-group-time mono">${start}</p>
-                ${sessions.map((session) => {
-                    const room = roomById(session.room);
-                    const left = seatsAvailable(session);
-                    const soldOut = left !== null && left <= 0;
-                    const seats = left === null ? '' : soldOut ? ' · Sold out' : ` · ${left}/${session.seats.total} posti`;
-                    return `
-                    <label class="checkbox-item${soldOut ? ' is-disabled' : ''}">
-                        <input type="checkbox" name="sessioni" value="${session.id}" ${soldOut ? 'disabled' : ''} ${selected.has(session.id) && !soldOut ? 'checked' : ''}>
-                        <span>${escapeHtml(session.title)}
-                            <small>${session.start}–${session.end} · ${escapeHtml(room.name)}${seats}</small>
-                        </span>
-                    </label>`;
-                }).join('')}
-            </div>`).join('');
+    function selectTab(id, focus = false) {
+        $$('.tab', form).forEach((tab) => {
+            const active = tab.dataset.tab === id;
+            tab.setAttribute('aria-selected', String(active));
+            tab.tabIndex = active ? 0 : -1;
+            if (active && focus) tab.focus();
+        });
+        $$('.session-panel', form).forEach((panel) => { panel.hidden = panel.id !== `panel-${id}`; });
     }
 
     function getSelectedTicket() {
-        const checked = $('input[name="ticket"]:checked', form);
-        return checked ? ticketById(checked.value) : null;
+        const value = radioValue('ticket');
+        return value ? ticketById(value) : null;
     }
 
     function getSelectedSessions() {
@@ -597,27 +641,72 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateConflicts() {
-        const conflicts = findConflicts(getSelectedSessions());
+        const conflicts = currentStep === 3 && !isDone ? findConflicts(getSelectedSessions()) : [];
         if (!conflicts.length) {
             conflictAlert.hidden = true;
             conflictAlert.textContent = '';
             return;
         }
+        // Messaggio su una riga; i titoli completi restano nel tooltip
+        const pairs = conflicts.map(([a, b]) => `${shortTitle(a.title)} e ${shortTitle(b.title)}`);
+        const times = [...new Set(conflicts.map(([a]) => a.start))].join(', ');
         conflictAlert.hidden = false;
-        conflictAlert.textContent = conflicts
-            .map(([a, b]) => `Hai scelto due sessioni sovrapposte (${a.start} e ${b.start}): ${shortTitle(a.title)} e ${shortTitle(b.title)}.`)
-            .join(' ') + ' Puoi comunque continuare.';
+        conflictAlert.title = pairs.join('; ');
+        conflictAlert.textContent = conflicts.length === 1
+            ? `Due sessioni si sovrappongono alle ${times}. Puoi comunque continuare.`
+            : `${conflicts.length} sovrapposizioni (${times}). Puoi comunque continuare.`;
+    }
+
+    function updateSessionCount() {
+        const count = getSelectedSessions().length;
+        $('#session-count').textContent = `${count} ${count === 1 ? 'selezionata' : 'selezionate'}`;
+    }
+
+    function calcTotal() {
+        const ticket = getSelectedTicket();
+        return (ticket ? ticket.price : 0) + (lunchInput.checked ? EXTRAS.lunch.price : 0);
+    }
+
+    function updateFooterTotal() {
+        $('#footer-total-value').textContent = formatEuro(calcTotal());
+    }
+
+    function setMessage(text = '') {
+        formMessage.textContent = text;
+    }
+
+    function updateFooter() {
+        btnBack.hidden = isDone || currentStep === 1;
+        btnNext.hidden = isDone;
+        btnReset.hidden = !isDone;
+        btnDone.hidden = !isDone;
+        footerTotal.hidden = isDone || currentStep === 1;
+        btnNext.innerHTML = currentStep === TOTAL_STEPS
+            ? 'Conferma iscrizione'
+            : 'Avanti <span aria-hidden="true">&rarr;</span>';
     }
 
     function showStep(stepNumber) {
         currentStep = stepNumber;
         steps.forEach((step, index) => step.classList.toggle('active', index + 1 === stepNumber));
-        stepBadges.forEach((badge) => {
-            const badgeStep = Number(badge.dataset.step);
-            badge.classList.toggle('active', badgeStep === stepNumber);
-            badge.classList.toggle('is-done', badgeStep < stepNumber);
+        progressSegs.forEach((seg) => {
+            const segStep = Number(seg.dataset.step);
+            seg.classList.toggle('is-active', segStep === stepNumber && !isDone);
+            seg.classList.toggle('is-done', segStep < stepNumber || isDone);
         });
-        drawer.scrollTop = 0;
+        progressLabel.textContent = isDone
+            ? 'Iscrizione simulata completata'
+            : `Passo ${stepNumber} di ${TOTAL_STEPS} · ${steps[stepNumber - 1].dataset.title}`;
+        setMessage();
+        updateConflicts();
+        updateFooter();
+        updateFooterTotal();
+        formBody.scrollTop = 0;
+    }
+
+    function focusStep() {
+        const target = isDone ? btnReset : $('input:not([disabled]), button', steps[currentStep - 1]);
+        if (target) target.focus({ preventScroll: true });
     }
 
     function updateConditionalFields() {
@@ -628,12 +717,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function resetSimulation() {
         form.reset();
-        errorStep1.textContent = '';
-        errorStep2.textContent = '';
-        conflictAlert.hidden = true;
-        [nomeInput, emailInput].forEach((input) => input.removeAttribute('aria-invalid'));
+        isDone = false;
+        [nomeInput, cognomeInput, emailInput].forEach((input) => input.removeAttribute('aria-invalid'));
         successBox.hidden = true;
-        form.hidden = false;
+        formTitle.textContent = 'Iscriviti al DevFest';
+        selectTab('am');
         renderSessionOptions();
         const standard = $('input[name="ticket"][value="standard"]', form);
         if (standard) standard.checked = true;
@@ -641,86 +729,69 @@ document.addEventListener('DOMContentLoaded', () => {
         showStep(1);
     }
 
-    function validateStep1() {
-        const nome = nomeInput.value.trim();
-        const email = emailInput.value.trim();
-        const emailValida = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-
-        nomeInput.removeAttribute('aria-invalid');
-        emailInput.removeAttribute('aria-invalid');
-
-        if (!nome) {
-            errorStep1.textContent = 'Inserisci il tuo nome e cognome.';
-            nomeInput.setAttribute('aria-invalid', 'true');
-            nomeInput.focus();
-            return false;
+    function invalid(input, message) {
+        setMessage(message);
+        if (input) {
+            if (input.type === 'text' || input.type === 'email') input.setAttribute('aria-invalid', 'true');
+            input.focus();
         }
-        if (!emailValida) {
-            errorStep1.textContent = 'Inserisci un indirizzo email valido.';
-            emailInput.setAttribute('aria-invalid', 'true');
-            emailInput.focus();
-            return false;
-        }
-        if (!getSelectedTicket()) {
-            errorStep1.textContent = 'Scegli un tipo di biglietto.';
-            const first = $('input[name="ticket"]:not(:disabled)', form);
-            if (first) first.focus();
-            return false;
-        }
-        if (!privacyInput.checked) {
-            errorStep1.textContent = 'Per continuare devi accettare l’informativa privacy.';
-            privacyInput.focus();
-            return false;
-        }
-        errorStep1.textContent = '';
-        return true;
+        return false;
     }
 
-    function validateStep2() {
-        if (!getSelectedSessions().length) {
-            errorStep2.textContent = 'Seleziona almeno una sessione a cui partecipare.';
-            return false;
+    function validateStep(stepNumber) {
+        if (stepNumber === 1) {
+            [nomeInput, cognomeInput, emailInput].forEach((input) => input.removeAttribute('aria-invalid'));
+            if (!nomeInput.value.trim()) return invalid(nomeInput, 'Inserisci il tuo nome.');
+            if (!cognomeInput.value.trim()) return invalid(cognomeInput, 'Inserisci il tuo cognome.');
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim())) return invalid(emailInput, 'Inserisci un indirizzo email valido.');
+            if (!radioValue('ruolo')) return invalid($('input[name="ruolo"]', form), 'Scegli il ruolo da mostrare sul badge.');
         }
-        errorStep2.textContent = '';
+        if (stepNumber === 2 && !getSelectedTicket()) {
+            return invalid($('input[name="ticket"]:not(:disabled)', form), 'Scegli un tipo di biglietto.');
+        }
+        if (stepNumber === 3 && !getSelectedSessions().length) {
+            return invalid(null, 'Seleziona almeno una sessione, al mattino o al pomeriggio.');
+        }
+        if (stepNumber === 4 && !privacyInput.checked) {
+            return invalid(privacyInput, 'Per confermare devi accettare l’informativa privacy.');
+        }
+        setMessage();
         return true;
-    }
-
-    function calcTotal() {
-        const ticket = getSelectedTicket();
-        return (ticket ? ticket.price : 0) + (lunchInput.checked ? EXTRAS.lunch.price : 0);
     }
 
     function renderSummary() {
         const ticket = getSelectedTicket();
         const sessions = getSelectedSessions();
         const extras = [];
-        if (lunchInput.checked) extras.push(`Lunch box (${dietSelect.value.toLowerCase()}) · ${formatEuro(EXTRAS.lunch.price)}`);
-        if (ticket.id === 'supporter') extras.push(`T-shirt taglia ${tshirtSelect.value}`);
+        if (lunchInput.checked) extras.push([`Lunch box · ${radioValue('diet').toLowerCase()}`, formatEuro(EXTRAS.lunch.price)]);
+        if (ticket.id === 'supporter') extras.push([`T-shirt taglia ${radioValue('tshirt')}`, 'inclusa']);
 
         $('#summary').innerHTML = `
-            <div class="summary-block">
-                <h3>Dati</h3>
-                <dl>
-                    <dt>Nome</dt><dd>${escapeHtml(nomeInput.value.trim())}</dd>
-                    <dt>Email</dt><dd>${escapeHtml(emailInput.value.trim())}</dd>
-                    <dt>Ruolo</dt><dd>${escapeHtml(ruoloSelect.value)}</dd>
-                </dl>
+            <div class="summary-col">
+                <div class="summary-block">
+                    <h3>Partecipante</h3>
+                    <dl>
+                        <dt>Nome</dt><dd>${escapeHtml(nomeInput.value.trim())} ${escapeHtml(cognomeInput.value.trim())}</dd>
+                        <dt>Email</dt><dd>${escapeHtml(emailInput.value.trim())}</dd>
+                        <dt>Ruolo</dt><dd>${escapeHtml(radioValue('ruolo'))}</dd>
+                    </dl>
+                </div>
+                <div class="summary-block">
+                    <h3>Biglietto ed extra</h3>
+                    <dl>
+                        <dt>${escapeHtml(ticket.name)}</dt><dd>${formatEuro(ticket.price)}</dd>
+                        ${extras.map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd>${value}</dd>`).join('')}
+                    </dl>
+                </div>
             </div>
-            <div class="summary-block">
-                <h3>Biglietto ed extra</h3>
-                <dl>
-                    <dt>${escapeHtml(ticket.name)}</dt><dd>${formatEuro(ticket.price)}</dd>
-                    ${extras.map((extra) => `<dt>Extra</dt><dd>${escapeHtml(extra)}</dd>`).join('')}
-                </dl>
-            </div>
-            <div class="summary-block">
+            <div class="summary-block summary-block--sessions">
                 <h3>Sessioni (${sessions.length})</h3>
                 <ul>
-                    ${sessions.map((session) => `<li><span class="mono">${session.start}</span><span>${escapeHtml(session.title)} · ${escapeHtml(roomById(session.room).name)}</span></li>`).join('')}
+                    ${sessions.map((session) => `<li><span class="mono">${session.start}</span><span>${escapeHtml(session.title)}<small>${escapeHtml(roomById(session.room).name)}</small></span></li>`).join('')}
                 </ul>
             </div>
             <div class="summary-total">
-                <span class="mono">Totale da pagare</span>
+                <span class="mono">Totale da pagare in sede</span>
                 <strong>${formatEuro(calcTotal())}</strong>
             </div>`;
     }
@@ -731,9 +802,53 @@ document.addEventListener('DOMContentLoaded', () => {
         return `DF26-${block()}-${block()}`;
     }
 
-    function confirmRegistration() {
+    // QR code generato in SVG con qrcode-generator; se la libreria non c'è resta il codice testuale
+    function renderQr(container, text) {
+        if (typeof window.qrcode !== 'function') {
+            container.innerHTML = '<span class="badge-qr-fallback mono">QR non disponibile</span>';
+            return;
+        }
+        const qr = window.qrcode(0, 'M');
+        qr.addData(text);
+        qr.make();
+        container.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+        const svg = $('svg', container);
+        if (svg) {
+            svg.setAttribute('role', 'img');
+            svg.setAttribute('aria-label', 'QR code del badge (simulato)');
+        }
+    }
+
+    function renderBadge(code) {
+        const ticket = getSelectedTicket();
         const nome = nomeInput.value.trim();
-        const email = emailInput.value.trim();
+        const cognome = cognomeInput.value.trim();
+        $('#badge-first').textContent = nome;
+        $('#badge-last').textContent = cognome;
+        $('#badge-role').textContent = radioValue('ruolo');
+        $('#ticket-code').textContent = code;
+        const tier = $('#badge-tier');
+        tier.textContent = ticket.id === 'supporter' ? 'Supporter · Main Stage riservato' : ticket.name;
+        tier.dataset.tier = ticket.id;
+        renderQr($('#badge-qr'), `${code} · ${nome} ${cognome} · ${ticket.name} · DevFest Milano 2026`);
+        const sessions = getSelectedSessions().length;
+        $('#success-summary').textContent = `Badge simulato per ${emailInput.value.trim()}: ${sessions} ${sessions === 1 ? 'sessione' : 'sessioni'}, totale ${formatEuro(calcTotal())}. Mostralo all'ingresso il 12 dicembre.`;
+    }
+
+    function animateBadge() {
+        const hang = $('#badge-hang');
+        if (typeof gsap === 'undefined') return;
+        gsap.killTweensOf(hang);
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            gsap.fromTo(hang, { opacity: 0 }, { opacity: 1, duration: 0.3 });
+            return;
+        }
+        gsap.timeline()
+            .fromTo(hang, { yPercent: -60, opacity: 0, rotation: 0 }, { yPercent: 0, opacity: 1, duration: 0.55, ease: 'power3.out' })
+            .fromTo(hang, { rotation: 7 }, { rotation: 0, duration: 2.2, ease: 'elastic.out(1, 0.25)' }, '-=0.15');
+    }
+
+    function confirmRegistration() {
         const sessions = getSelectedSessions();
 
         // Simulazione: aggiorna posti dell'evento e dei workshop scelti
@@ -744,52 +859,60 @@ document.addEventListener('DOMContentLoaded', () => {
         updateSeatsLeft();
         renderSchedule();
 
-        ticketCode.textContent = generateTicketCode();
-        successSummary.textContent = `Grazie ${nome}! Riceverai via ${email} la conferma della tua iscrizione e il biglietto. Totale: ${formatEuro(calcTotal())}. Le tue sessioni:`;
-        successEvents.innerHTML = sessions
-            .map((session) => `<li><span class="mono">${session.start}</span> · ${escapeHtml(session.title)} (${escapeHtml(roomById(session.room).name)})</li>`)
-            .join('');
-
-        form.hidden = true;
+        renderBadge(generateTicketCode());
+        isDone = true;
+        steps.forEach((step) => step.classList.remove('active'));
         successBox.hidden = false;
-        stepBadges.forEach((badge) => {
-            badge.classList.remove('active');
-            badge.classList.add('is-done');
-        });
-        drawer.scrollTop = 0;
+        formTitle.textContent = 'Il tuo badge';
+        showStep(TOTAL_STEPS);
+        steps.forEach((step) => step.classList.remove('active'));
+        animateBadge();
+        btnReset.focus({ preventScroll: true });
+    }
+
+    function goNext() {
+        if (isDone) return;
+        if (!validateStep(currentStep)) return;
+        if (currentStep === TOTAL_STEPS) {
+            confirmRegistration();
+            return;
+        }
+        if (currentStep === 3) renderSummary();
+        showStep(currentStep + 1);
+        focusStep();
     }
 
     function openDrawer({ ticketId, sessionId } = {}) {
-        if (!form.hidden && ticketId) {
+        if (!isDone && ticketId) {
             const radio = $(`input[name="ticket"][value="${ticketId}"]`, form);
             if (radio && !radio.disabled) radio.checked = true;
             updateConditionalFields();
+            updateFooterTotal();
         }
-        if (!form.hidden && sessionId) {
+        if (!isDone && sessionId) {
             const checkbox = $(`input[name="sessioni"][value="${sessionId}"]`, form);
             if (checkbox && !checkbox.disabled) checkbox.checked = true;
-            updateConditionalFields();
+            const session = sessionById(sessionId);
+            if (session) selectTab(toMinutes(session.start) < MIDDAY ? 'am' : 'pm');
+            updateSessionCount();
             updateConflicts();
         }
 
         lastFocused = document.activeElement;
-        overlay.hidden = false;
+        overlay.classList.add('is-open');
         drawer.classList.add('is-open');
         drawer.setAttribute('aria-hidden', 'false');
         document.body.classList.add('no-scroll');
         if (lenis) lenis.stop();
         closeMobileMenu();
 
-        window.setTimeout(() => {
-            const target = form.hidden ? $('#btn-reset') : $('input, select, button', steps[currentStep - 1]);
-            if (target) target.focus();
-        }, 60);
+        window.setTimeout(focusStep, 60);
     }
 
     function closeDrawer() {
         drawer.classList.remove('is-open');
         drawer.setAttribute('aria-hidden', 'true');
-        overlay.hidden = true;
+        overlay.classList.remove('is-open');
         document.body.classList.remove('no-scroll');
         if (lenis) lenis.start();
         if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
@@ -799,49 +922,49 @@ document.addEventListener('DOMContentLoaded', () => {
         renderTicketOptions();
         renderSessionOptions();
 
-        $('#btn-next').addEventListener('click', () => {
-            if (validateStep1()) showStep(2);
-        });
-
-        $('#btn-next-2').addEventListener('click', () => {
-            if (!validateStep2()) return;
-            renderSummary();
-            showStep(3);
-        });
-
-        $$('[data-go-step]', form).forEach((button) => {
-            button.addEventListener('click', () => {
-                errorStep2.textContent = '';
-                showStep(Number(button.dataset.goStep));
-            });
-        });
-
-        form.addEventListener('change', (event) => {
-            if (event.target.name === 'ticket' || event.target === lunchInput) updateConditionalFields();
-            if (event.target.name === 'sessioni') {
-                updateConflicts();
-                if (getSelectedSessions().length) errorStep2.textContent = '';
-            }
+        btnBack.addEventListener('click', () => {
+            if (currentStep > 1) showStep(currentStep - 1);
         });
 
         form.addEventListener('submit', (event) => {
             event.preventDefault();
-            // Invio con Enter negli step intermedi = "Avanti"
-            if (currentStep === 1) {
-                if (validateStep1()) showStep(2);
-                return;
-            }
-            if (currentStep === 2) {
-                if (validateStep2()) {
-                    renderSummary();
-                    showStep(3);
-                }
-                return;
-            }
-            confirmRegistration();
+            goNext();
         });
 
-        $('#btn-reset').addEventListener('click', resetSimulation);
+        // Schede Mattina / Pomeriggio, con frecce sinistra/destra
+        $$('.tab', form).forEach((tab) => {
+            tab.addEventListener('click', () => selectTab(tab.dataset.tab));
+            tab.addEventListener('keydown', (event) => {
+                if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+                event.preventDefault();
+                selectTab(tab.dataset.tab === 'am' ? 'pm' : 'am', true);
+            });
+        });
+
+        form.addEventListener('change', (event) => {
+            const { name } = event.target;
+            if (name === 'ticket' || event.target === lunchInput) updateConditionalFields();
+            if (name === 'sessioni') {
+                updateSessionCount();
+                updateConflicts();
+                if (getSelectedSessions().length && currentStep === 3) setMessage();
+            }
+            if (event.target === privacyInput && privacyInput.checked) setMessage();
+            updateFooterTotal();
+        });
+
+        form.addEventListener('input', (event) => {
+            if (event.target.getAttribute('aria-invalid') === 'true' && event.target.value.trim()) {
+                event.target.removeAttribute('aria-invalid');
+                setMessage();
+            }
+        });
+
+        btnReset.addEventListener('click', () => {
+            resetSimulation();
+            focusStep();
+        });
+        btnDone.addEventListener('click', closeDrawer);
         $('#drawer-close').addEventListener('click', closeDrawer);
         overlay.addEventListener('click', closeDrawer);
 
@@ -850,7 +973,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Focus trap semplice dentro il drawer
             if (event.key === 'Tab' && drawer.classList.contains('is-open')) {
                 const focusables = $$('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled])', drawer)
-                    .filter((el) => el.offsetParent !== null);
+                    .filter((el) => el.offsetParent !== null || el.closest('label')?.offsetParent);
                 if (!focusables.length) return;
                 const first = focusables[0];
                 const last = focusables[focusables.length - 1];
