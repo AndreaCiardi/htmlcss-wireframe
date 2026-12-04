@@ -161,16 +161,16 @@ const SESSIONS = [
 ];
 
 const SPEAKERS = [
-    { id: 'giulia-ferraris', name: 'Giulia Ferraris', role: 'Head of Engineering', company: 'Nebula Labs', bio: 'Guida un team di 60 ingegneri su prodotti web usati da milioni di persone. Scrive di architettura e leadership tecnica.' },
-    { id: 'marco-benedetti', name: 'Marco Benedetti', role: 'Senior Frontend Developer', company: 'Pixelfarm', bio: 'Sviluppa interfacce dal 2012 e insegna JavaScript nei bootcamp. Convinto che il web si impari meglio costruendo.' },
-    { id: 'sara-lombardi', name: 'Sara Lombardi', role: 'Developer Advocate', company: 'Codeworks Italia', bio: 'Ex insegnante di liceo diventata sviluppatrice, organizza workshop per chi inizia. Co-fondatrice di un meetup per junior.' },
-    { id: 'davide-russo', name: 'Davide Russo', role: 'ML Engineer', company: 'Synapsi AI', bio: 'Porta i modelli di machine learning dal notebook alla produzione. Speaker in diverse conferenze europee.' },
-    { id: 'elena-conti', name: 'Elena Conti', role: 'Security Researcher', company: 'RedShield', bio: 'Pentester e organizzatrice di CTF, ha segnalato vulnerabilità a decine di aziende italiane.' },
-    { id: 'paolo-rinaldi', name: 'Paolo Rinaldi', role: 'SOC Analyst', company: 'RedShield', bio: 'Passa le giornate a riconoscere attacchi prima che facciano danni. Appassionato di divulgazione.' },
-    { id: 'luca-moretti', name: 'Luca Moretti', role: 'Accessibility Specialist', company: 'Inclusiva Studio', bio: 'Consulente di accessibilità digitale, lavora con PA e grandi aziende per rendere i servizi usabili da tutti.' },
-    { id: 'martina-greco', name: 'Martina Greco', role: 'Design Engineer', company: 'Orbita', bio: 'A metà strada tra design e codice, cura il design system di Orbita. Ama il CSS più di quanto sia lecito.' },
-    { id: 'andrea-galli', name: 'Andrea Galli', role: 'Staff Engineer', company: 'Fintrail', bio: 'Ha guidato la migrazione a microservizi di una fintech italiana. Mentore per sviluppatori backend.' },
-    { id: 'francesca-de-santis', name: 'Francesca De Santis', role: 'CTO', company: 'Orbita', bio: 'Ha fondato due startup e oggi guida la tecnologia di Orbita. Si batte per più donne nei ruoli tecnici.' },
+    { id: 'giulia-ferraris', image: '../img/speakers/giulia-ferraris.jpg', name: 'Giulia Ferraris', role: 'Head of Engineering', company: 'Nebula Labs', bio: 'Guida un team di 60 ingegneri su prodotti web usati da milioni di persone. Scrive di architettura e leadership tecnica.' },
+    { id: 'marco-benedetti', image: '../img/speakers/marco-benedetti.jpg', name: 'Marco Benedetti', role: 'Senior Frontend Developer', company: 'Pixelfarm', bio: 'Sviluppa interfacce dal 2012 e insegna JavaScript nei bootcamp. Convinto che il web si impari meglio costruendo.' },
+    { id: 'sara-lombardi', image: '../img/speakers/sara-lombardi.jpg', name: 'Sara Lombardi', role: 'Developer Advocate', company: 'Codeworks Italia', bio: 'Ex insegnante di liceo diventata sviluppatrice, organizza workshop per chi inizia. Co-fondatrice di un meetup per junior.' },
+    { id: 'davide-russo', image: '../img/speakers/davide-russo.jpg', name: 'Davide Russo', role: 'ML Engineer', company: 'Synapsi AI', bio: 'Porta i modelli di machine learning dal notebook alla produzione. Speaker in diverse conferenze europee.' },
+    { id: 'elena-conti', image: '../img/speakers/elena-conti.jpg', name: 'Elena Conti', role: 'Security Researcher', company: 'RedShield', bio: 'Pentester e organizzatrice di CTF, ha segnalato vulnerabilità a decine di aziende italiane.' },
+    { id: 'paolo-rinaldi', image: '../img/speakers/paolo-rinaldi.jpg', name: 'Paolo Rinaldi', role: 'SOC Analyst', company: 'RedShield', bio: 'Passa le giornate a riconoscere attacchi prima che facciano danni. Appassionato di divulgazione.' },
+    { id: 'luca-moretti', image: '../img/speakers/luca-moretti.jpg', name: 'Luca Moretti', role: 'Accessibility Specialist', company: 'Inclusiva Studio', bio: 'Consulente di accessibilità digitale, lavora con PA e grandi aziende per rendere i servizi usabili da tutti.' },
+    { id: 'martina-greco', image: '../img/speakers/martina-greco.jpg', name: 'Martina Greco', role: 'Design Engineer', company: 'Orbita', bio: 'A metà strada tra design e codice, cura il design system di Orbita. Ama il CSS più di quanto sia lecito.' },
+    { id: 'andrea-galli', image: '../img/speakers/andrea-galli.jpg', name: 'Andrea Galli', role: 'Staff Engineer', company: 'Fintrail', bio: 'Ha guidato la migrazione a microservizi di una fintech italiana. Mentore per sviluppatori backend.' },
+    { id: 'francesca-de-santis', image: '../img/speakers/francesca-de-santis.jpg', name: 'Francesca De Santis', role: 'CTO', company: 'Orbita', bio: 'Ha fondato due startup e oggi guida la tecnologia di Orbita. Si batte per più donne nei ruoli tecnici.' },
 ];
 
 const TICKETS = [

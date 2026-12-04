@@ -37,8 +37,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const initials = (name) => name.split(' ').map((part) => part[0]).slice(0, 2).join('');
 
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-
     // Ora simulata: ?now=2026-12-12T11:00 (fuso Europe/Rome). Il tempo poi scorre normalmente.
     const nowOffset = (() => {
         const param = new URLSearchParams(window.location.search).get('now');
@@ -126,8 +124,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return `
             <article class="speaker-card" id="speaker-${speaker.id}">
                 <div class="speaker-avatar" aria-hidden="true">
-                    <small>${pad(index + 1)}</small>
-                    <span>${initials(speaker.name)}</span>
+                    <img src="${speaker.image}" alt="${escapeHtml(speaker.name)}">
                 </div>
                 <div class="speaker-body">
                     <h3>${escapeHtml(speaker.name)}</h3>
@@ -917,7 +914,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (lenis) {
             lenis.scrollTo(anchor, { duration: 1.2 });
         } else {
-            anchor.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+            anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
     }
 
@@ -935,7 +932,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             scrollToTarget(section);
             window.setTimeout(() => {
-                item.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
+                item.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
             }, 400);
         }
         item.classList.add('is-highlighted');
@@ -998,7 +995,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     backToTop.addEventListener('click', () => {
         if (lenis) lenis.scrollTo(0, { duration: 1.4 });
-        else window.scrollTo({ top: 0, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+        else window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
     // Link attivo, avanzamento nel rail e "torna su"
@@ -1029,24 +1026,190 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
 
+    // Smooth scroll sempre attivo (qualsiasi larghezza, anche con movimento ridotto)
+    function initSmoothScroll() {
+        if (typeof window.Lenis === 'undefined') return;
+        lenis = new window.Lenis({ lerp: 0.1, smoothWheel: true });
+        if (hasGsap) {
+            lenis.on('scroll', window.ScrollTrigger.update);
+            // I pin cambiano l'altezza della pagina: Lenis deve ricalcolare il limite di scroll
+            window.ScrollTrigger.addEventListener('refresh', () => lenis.resize());
+            window.gsap.ticker.add((time) => lenis.raf(time * 1000));
+            window.gsap.ticker.lagSmoothing(0);
+        } else {
+            const raf = (time) => {
+                lenis.raf(time);
+                window.requestAnimationFrame(raf);
+            };
+            window.requestAnimationFrame(raf);
+        }
+    }
+
+    // Scroll a sezioni (desktop con mouse o trackpad): ogni gesto della rotellina
+    // porta alla schermata successiva. Le sezioni orizzontali (e quelle più alte del
+    // viewport) sono "zone libere": vanno percorse fino in fondo prima di passare oltre.
+    function initSectionSnap() {
+        if (!lenis) return;
+        const query = window.matchMedia('(min-width: 721px) and (hover: hover) and (pointer: fine)');
+        const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+        let enabled = false;
+        let animating = false;
+        let waitQuiet = false;
+        let lastWheel = 0;
+
+        // Intervallo di scroll di ogni schermata, ricalcolato a ogni gesto.
+        // Uno sforamento sotto i 48px (la padding inferiore) non crea una zona libera.
+        function getScreens() {
+            const vh = window.innerHeight;
+            return $$('[data-screen]').map((el) => {
+                const anchor = scrollAnchor(el);
+                const start = Math.round(anchor.getBoundingClientRect().top + window.scrollY);
+                const overflow = Math.round(anchor.offsetHeight - vh);
+                return { el, start, end: start + (overflow > 48 ? overflow : 0) };
+            });
+        }
+
+        function currentIndex(screens, y) {
+            let index = 0;
+            screens.forEach((screen, i) => {
+                if (screen.start <= y + 2) index = i;
+            });
+            return index;
+        }
+
+        function jumpTo(position) {
+            animating = true;
+            lenis.scrollTo(position, {
+                duration: 0.9,
+                easing: easeInOutCubic,
+                lock: true,
+                force: true,
+                onComplete: () => {
+                    animating = false;
+                    waitQuiet = true;
+                },
+            });
+        }
+
+        function step(direction, amount) {
+            const screens = getScreens();
+            const y = lenis.scroll;
+            const index = currentIndex(screens, y);
+            const screen = screens[index];
+            const max = document.documentElement.scrollHeight - window.innerHeight;
+
+            // Dentro una zona libera: si scorre fino al bordo
+            const inside = y >= screen.start - 2 && y <= screen.end + 2;
+            if (inside && screen.end > screen.start) {
+                const atEdge = direction > 0 ? y >= screen.end - 2 : y <= screen.start + 2;
+                if (!atEdge) {
+                    const base = lenis.isScrolling ? lenis.targetScroll : y;
+                    const target = Math.min(screen.end, Math.max(screen.start, base + amount));
+                    lenis.scrollTo(target, { lerp: 0.12, force: true });
+                    if (target === screen.end || target === screen.start) waitQuiet = true;
+                    return;
+                }
+            }
+
+            if (direction > 0) {
+                const next = screens[index + 1];
+                if (next) jumpTo(Math.min(next.start, max));
+            } else if (!inside) {
+                // Tra due schermate (es. dopo il drag della scrollbar): si torna alla fine di quella corrente
+                jumpTo(screen.end);
+            } else if (index > 0) {
+                jumpTo(screens[index - 1].end);
+            }
+        }
+
+        function blocked(target) {
+            return drawer.classList.contains('is-open') || dialog.open
+                || railLinks.classList.contains('is-open')
+                || (target instanceof Element && target.closest('[data-lenis-prevent], dialog'));
+        }
+
+        function onWheel(event) {
+            if (!enabled || event.ctrlKey || blocked(event.target)) return;
+            if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+            event.preventDefault();
+            event.stopPropagation();
+
+            const now = performance.now();
+            const gap = now - lastWheel;
+            lastWheel = now;
+            if (animating) return;
+            if (waitQuiet) {
+                // Ignora l'inerzia del trackpad: serve un nuovo gesto
+                if (gap < 200) return;
+                waitQuiet = false;
+            }
+            const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1);
+            if (delta === 0) return;
+            step(Math.sign(delta), delta);
+        }
+
+        function onKey(event) {
+            if (!enabled || event.altKey || event.ctrlKey || event.metaKey || blocked(event.target)) return;
+            const el = event.target instanceof Element ? event.target : null;
+            if (el && el.closest('input, select, textarea, [contenteditable]')) return;
+            // La barra spaziatrice su pulsanti e link deve attivarli, non scorrere
+            if (el && event.key === ' ' && el.closest('button, a, summary, label')) return;
+            const vh = window.innerHeight;
+            const keys = {
+                ArrowDown: 120, ArrowUp: -120, PageDown: vh * 0.8, PageUp: -vh * 0.8, ' ': event.shiftKey ? -vh * 0.8 : vh * 0.8,
+            };
+            if (event.key === 'Home' || event.key === 'End') {
+                event.preventDefault();
+                const screens = getScreens();
+                jumpTo(event.key === 'Home' ? 0 : screens[screens.length - 1].start);
+                return;
+            }
+            if (!(event.key in keys)) return;
+            event.preventDefault();
+            if (animating) return;
+            waitQuiet = false;
+            step(Math.sign(keys[event.key]), keys[event.key]);
+        }
+
+        // Al resize ci si riallinea all'inizio della schermata corrente
+        let resizeTimer = 0;
+        function onResize() {
+            window.clearTimeout(resizeTimer);
+            resizeTimer = window.setTimeout(() => {
+                if (!enabled || animating) return;
+                const screens = getScreens();
+                const screen = screens[currentIndex(screens, lenis.scroll)];
+                if (screen.end === screen.start) lenis.scrollTo(screen.start, { immediate: true, force: true });
+            }, 250);
+        }
+
+        function apply() {
+            enabled = query.matches;
+            document.documentElement.classList.toggle('is-snap', enabled);
+            refreshScroll();
+        }
+
+        window.addEventListener('wheel', onWheel, { capture: true, passive: false });
+        window.addEventListener('keydown', onKey);
+        window.addEventListener('resize', onResize);
+        query.addEventListener('change', apply);
+        apply();
+    }
+
     function initMotion() {
         if (!hasGsap) return;
         const { gsap, ScrollTrigger } = window;
         gsap.registerPlugin(ScrollTrigger);
         const mm = gsap.matchMedia();
 
-        // Desktop senza movimento ridotto: smooth scroll + sezioni orizzontali pinnate
-        mm.add('(min-width: 721px) and (prefers-reduced-motion: no-preference)', () => {
+        // Desktop: sezioni orizzontali pinnate (anche con movimento ridotto,
+        // perché lo spostamento segue la rotellina). Il parallax solo senza movimento ridotto.
+        mm.add({
+            desktop: '(min-width: 721px)',
+            motion: '(prefers-reduced-motion: no-preference)',
+        }, (context) => {
+            if (!context.conditions.desktop) return undefined;
             document.documentElement.classList.add('is-hscroll');
-
-            let rafCallback = null;
-            if (typeof window.Lenis !== 'undefined') {
-                lenis = new window.Lenis({ lerp: 0.1, smoothWheel: true });
-                lenis.on('scroll', ScrollTrigger.update);
-                rafCallback = (time) => lenis.raf(time * 1000);
-                gsap.ticker.add(rafCallback);
-                gsap.ticker.lagSmoothing(0);
-            }
 
             $$('.h-section').forEach((section) => {
                 const track = $('.h-track', section);
@@ -1073,7 +1236,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 section._hTween = tween;
 
                 // Parallax delle immagini nella galleria
-                if (section.classList.contains('h-section--gallery')) {
+                if (context.conditions.motion && section.classList.contains('h-section--gallery')) {
                     $$('.gallery-frame img', section).forEach((img) => {
                         gsap.fromTo(img, { xPercent: -6 }, {
                             xPercent: 6,
@@ -1093,11 +1256,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return () => {
                 document.documentElement.classList.remove('is-hscroll');
                 $$('.h-section').forEach((section) => { section._hTween = null; });
-                if (rafCallback) gsap.ticker.remove(rafCallback);
-                if (lenis) {
-                    lenis.destroy();
-                    lenis = null;
-                }
             };
         });
 
@@ -1179,12 +1337,34 @@ document.addEventListener('DOMContentLoaded', () => {
     tickCountdown();
     window.setInterval(tickCountdown, 1000);
 
+    initSmoothScroll();
     initMotion();
+    initSectionSnap();
     onScroll();
 
-    // Se si arriva con un'ancora nell'URL, ci si posiziona dopo il setup dei pin
-    if (window.location.hash.length > 1) {
-        const target = $(window.location.hash);
-        if (target) window.setTimeout(() => scrollToTarget(target), 300);
+    // Se si arriva con un'ancora nell'URL, ci si posiziona dopo il setup dei pin.
+    // I refresh automatici di ScrollTrigger (font, immagini) possono spostare la pagina:
+    // per i primi 2 secondi ci si riposiziona dopo ognuno, finché l'utente non interagisce.
+    const hashTarget = window.location.hash.length > 1 ? $(window.location.hash) : null;
+    if (hashTarget) {
+        let active = true;
+        const goToHash = () => {
+            if (!active) return;
+            const top = scrollAnchor(hashTarget).getBoundingClientRect().top + window.scrollY;
+            if (lenis) {
+                lenis.resize();
+                lenis.scrollTo(top, { immediate: true, force: true });
+            } else {
+                window.scrollTo(0, top);
+            }
+        };
+        const stop = () => {
+            active = false;
+            if (hasGsap) window.ScrollTrigger.removeEventListener('refresh', goToHash);
+        };
+        if (hasGsap) window.ScrollTrigger.addEventListener('refresh', goToHash);
+        ['wheel', 'keydown', 'touchstart', 'mousedown'].forEach((type) => window.addEventListener(type, stop, { once: true, passive: true }));
+        window.setTimeout(stop, 2000);
+        window.setTimeout(goToHash, 100);
     }
 });
